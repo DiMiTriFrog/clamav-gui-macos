@@ -1,5 +1,7 @@
 # ClamAV GUI for macOS
 
+If this fork helped you, support @DiMiTriFrog’s work here → **[🍽️ Buy me dinner](https://donate.stripe.com/cNi5kE88O4sna6Y6GUasg00)** · [Donate with crypto](https://github.com/DiMiTriFrog/clamav-gui-macos/blob/macos/.github/DONATE.md#crypto)
+
 Schedule ClamAV scans on Apple Silicon and keep your progress when you switch tabs. This independent fork of [ArsenTech’s ClamAV GUI 1.0.7](https://github.com/ArsenTech/clamav-gui/tree/v1.0.7) uses the [ClamAV engine](https://www.clamav.net/) installed by Homebrew.
 
 **Build 1.0.7.2** · Apple Silicon · macOS · GPL-3.0-or-later
