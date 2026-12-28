@@ -124,7 +124,7 @@ pub fn schedule_task(
     };
     let id = format!("{scan_type:?} · {interval:?} {day} {time}");
     if data.schedulers.iter().any(|e| e.id == id) {
-        return Err("Ya existe esa programación".into());
+        return Err("This scan is already scheduled".into());
     }
     let k = uuid::Uuid::new_v4().to_string();
     let e = SchedulerEntry {

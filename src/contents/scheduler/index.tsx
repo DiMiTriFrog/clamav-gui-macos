@@ -45,7 +45,7 @@ export default function SchedulerContent(){
      return !settings.enableSchedulerUI ? null : (
           <>
           <h1 className="text-2xl md:text-3xl lg:text-4xl font-medium border-b pb-2 w-fit">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">macOS · Hora local. El análisis mensual se ejecuta el día 1. Requiere sesión iniciada. Actualiza las firmas y registra los resultados sin eliminar archivos. Consulta el registro desde el menú de cada tarea.</p>
+          <p className="text-sm text-muted-foreground">macOS · Schedules use local time and require a signed-in session. Monthly jobs run on the first day of the month. Each job checks for signature updates and logs results without deleting files. Open the job menu to view its log.</p>
           <Suspense fallback={<SchedulerTableLoader/>}>
                <SchedulerTable
                     headerElement={(
