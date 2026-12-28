@@ -1,3 +1,4 @@
+import { INITIAL_FINISH_SCAN_STATE } from "@/lib/constants/states";
 import { useNavigate } from "react-router";
 import { lazy, Suspense } from "react";
 import { exit } from "@tauri-apps/plugin-process";
@@ -12,12 +13,14 @@ interface Props{
      isStartup: boolean,
 }
 export default function ScanFinishResult({isStartup}: Props){
-     const {scanState} = useScan()
+     const {scanState, setScanState, initialScanState, setFinishScanState} = useScan()
      const navigate = useNavigate();
      const handlePrimaryAction = async () => {
           if (isStartup) {
                await exit(0);
           } else {
+               setFinishScanState(INITIAL_FINISH_SCAN_STATE);
+               setScanState(initialScanState);
                navigate("/");
           }
      };

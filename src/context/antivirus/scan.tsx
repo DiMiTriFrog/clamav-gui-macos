@@ -2,7 +2,7 @@ import { GET_INITIAL_SCAN_STATE, INITIAL_FINISH_SCAN_STATE } from "@/lib/constan
 import { SetDataFunction, SetStateType } from "@/lib/types";
 import { ScanType } from "@/lib/types/enums";
 import { IFinishScanState, IScanPageState } from "@/lib/types/states";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 interface ScanContextValues {
      finishScanState: IFinishScanState,
@@ -18,28 +18,15 @@ const ScanContext = createContext<ScanContextValues | null>(null)
 
 interface ScanProviderProps{
      children: React.ReactNode,
-     type?: ScanType | null,
-     path: string[]
 }
-export default function ScanProvider({children, type=null, path}: ScanProviderProps){
+
+export default function ScanProvider({children}: ScanProviderProps){
      const [finishScanState, setFinishScanState] = useState<IFinishScanState>(INITIAL_FINISH_SCAN_STATE)
      const updateFinishScanState: SetDataFunction<IFinishScanState> = useCallback(overrides => setFinishScanState(prev=>({ ...prev, ...overrides})),[]);
-     const initialScanState = GET_INITIAL_SCAN_STATE(type || ScanType.None,path)
+     const initialScanState = useMemo(() => GET_INITIAL_SCAN_STATE(ScanType.None, []), [])
      const [scanState, setScanState] = useState<IScanPageState>(initialScanState);
      const updateScanState: SetDataFunction<IScanPageState> = useCallback(overrides => setScanState(prev=>({ ...prev, ...overrides })),[])
      
-     useEffect(() => {
-          setScanState(prev => {
-               if (prev.status !== "idle") return prev;
-               return {
-                    ...prev,
-                    scanType: !type ? prev.scanType : type,
-                    paths: type==="main" || type==="full" ? [] : path,
-                    status: "starting",
-               };
-          });
-     }, [type, path?.join("|")]);
-
      const values: ScanContextValues = useMemo(()=>({
           finishScanState, setFinishScanState, updateFinishScanState,
           scanState, setScanState, updateScanState, initialScanState

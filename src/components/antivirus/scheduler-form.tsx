@@ -28,7 +28,7 @@ export default function SchedulerForm({handleSubmit, isSubmitting}: Props){
           defaultValues:{
                hours: new Date().getHours(),
                minutes: new Date().getMinutes(),
-               days: DAYS_OF_THE_WEEK[new Date().getDay()],
+               days: DAYS_OF_THE_WEEK[(new Date().getDay()+6)%7],
                interval: "weekly",
                scanType: ScanType.Main
           }
@@ -40,7 +40,7 @@ export default function SchedulerForm({handleSubmit, isSubmitting}: Props){
           form.reset({
                hours: now.getHours(),
                minutes: now.getMinutes(),
-               days: DAYS_OF_THE_WEEK[now.getDay()],
+               days: DAYS_OF_THE_WEEK[(now.getDay()+6)%7],
                interval: interval ?? values.interval,
                scanType: scanType ?? values.scanType,
           })

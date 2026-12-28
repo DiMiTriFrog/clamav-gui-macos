@@ -9,13 +9,25 @@ import { ScanType } from "@/lib/types/enums";
 import { invoke } from "@tauri-apps/api/core";
 import { exit } from "@tauri-apps/plugin-process";
 import { Bug, Clock, Dot, Folder, SearchCheck, ShieldAlert, ShieldCheck, Square } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import AlertBox from "../popup/alert";
 import useWindowTitle from "@/hooks/use-window-title";
 import { useScan } from "@/context/antivirus/scan";
+
+function Elapsed({start}: {start: number}){
+     const [now,setNow] = useState(Date.now);
+     useEffect(() => {
+          const timer = window.setInterval(() => setNow(Date.now()), 1000);
+          return () => window.clearInterval(timer);
+     }, []);
+     const seconds = Math.max(0, Math.floor((now-start)/1000));
+     const time = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
+          .map(n=>String(n).padStart(2,"0")).join(":");
+     return <span className="font-mono tabular-nums" role="timer">{time}</span>;
+}
 
 interface Props{
      handleReset: () => void,
@@ -28,7 +40,7 @@ export default function ScanProcess({handleReset, isStartup}: Props){
      const {scanType, threats, currLocation, totalFiles, scannedFiles, paths} = scanState
      const [isOpen, setIsOpen] = useState(false);
      const {formatDate} = useSettings()
-     const dateRef = useRef<Date>(new Date(Date.now()));
+     const dateRef = useRef<Date>(new Date(scanState.startedAt ?? Date.now()));
      const {t: messageTxt} = useTranslation("messages");
      const {t: backendTxt} = useTranslation("backend-errors");
      const handleStopScan = async () => {
@@ -132,6 +144,7 @@ export default function ScanProcess({handleReset, isStartup}: Props){
                          </h2>
                          <code className="min-h-6">{formatDate(dateRef.current.toISOString())}</code>
                     </div>
+                    <Elapsed start={dateRef.current.getTime()}/>
                     <Button className="flex-1" onClick={()=>settings.confirmStopScan ? setIsOpen(true) : handleStopScan()}><Square/> {t("stop-scan")}</Button>
                </div>
                <AlertBox

@@ -1,4 +1,5 @@
 pub mod logs;
+#[cfg_attr(target_os="macos", path="mac_scheduler.rs")]
 pub mod scheduler;
 pub mod sysinfo;
 pub mod backend_errors;

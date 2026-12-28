@@ -15,6 +15,7 @@ export interface IAppDetails{
      identifier: string
 }
 export interface IScanPageState{
+     startedAt?: number,
      status: ScanUIStatus
      logs: string[],
      threats: IThreatsData[],

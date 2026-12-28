@@ -1,4 +1,6 @@
 import React from "react";
+import ScanProvider from "@/context/antivirus/scan";
+import { ScanController } from "@/contents/scan";
 import ReactDOM from "react-dom/client";
 import {router} from "@/routes"
 import { RouterProvider } from "react-router/dom";
@@ -15,7 +17,10 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
                <QuarantineCountProvider>
                     <RealtimeProvider>
                          <StartupScanProvider>
-                              <RouterProvider router={router}/>
+                              <ScanProvider>
+                                   <ScanController/>
+                                   <RouterProvider router={router}/>
+                              </ScanProvider>
                          </StartupScanProvider>
                     </RealtimeProvider>
                </QuarantineCountProvider>

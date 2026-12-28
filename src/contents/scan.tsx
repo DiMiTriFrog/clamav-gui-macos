@@ -1,8 +1,7 @@
 import { AppLayout } from "@/components/layout";
 import ScanFinishResult from "@/components/antivirus/finish-scan";
 import LogText from "@/components/log";
-import { ScanType, ScanProfile } from "@/lib/types/enums";
-import { IScanPageState } from "@/lib/types/states";
+import { ScanProfile } from "@/lib/types/enums";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { lazy, Suspense, useEffect, useRef } from "react";
@@ -22,11 +21,11 @@ import { useScan } from "@/context/antivirus/scan";
 
 const ScanProcess = lazy(()=>import("@/components/antivirus/scan-process"))
 
-export default function ScanContent(){
-     const {scanState, setScanState, updateScanState, initialScanState} = useScan()
-     const {isStartup} = useStartupScan();
+export function ScanController(){
+     const {scanState, setScanState, updateScanState} = useScan()
      const {settings} = useSettings();
-     const startTimeRef = useRef<number | null>(null);
+     const maxLines = useRef(settings.maxLogLines);
+     maxLines.current = settings.maxLogLines;
      const isDone = scanState.status === "finished" || scanState.status === "error"
      const {getSettingsBySection} = useBackendSettings();
      const hasStartedRef = useRef(false);
@@ -67,11 +66,11 @@ export default function ScanContent(){
                          ...prev,
                          status: "error",
                          errMsg: getErrorMessage(e,backendTxt),
-                         duration: startTimeRef.current ? Math.floor((Date.now() - startTimeRef.current)/1000) : 0,
+                         duration: prev.startedAt ? Math.floor((Date.now() - prev.startedAt)/1000) : 0,
                          exitCode: -1
                     }
                })
-               startTimeRef.current = null;
+
           }
      }
      useEffect(()=>{
@@ -80,22 +79,21 @@ export default function ScanContent(){
                     setScanState(prev => {
                          if (!["starting", "running", "reconnecting"].includes(prev.status)) return prev;
                          let next = { ...prev };
-                         next.logs = [...prev.logs.slice(-settings.maxLogLines), e.payload]
-                         if(e.payload.endsWith("FOUND")) {
-                              const infectedFile = e.payload.split(" ");
-                              const filePath = infectedFile[0];
+                         next.logs = [...prev.logs.slice(-maxLines.current), e.payload]
+                         const separator = e.payload.lastIndexOf(": ");
+                         if(separator > 0 && e.payload.endsWith(" FOUND")) {
                               next.threats = [
                                    ...prev.threats,
                                    {
                                         id: String(prev.threats.length+1),
-                                        displayName: infectedFile[1],
-                                        filePath: filePath.slice(0,filePath.length-1),
+                                        displayName: e.payload.slice(separator+2,-6),
+                                        filePath: e.payload.slice(0,separator),
                                         status: "detected",
                                         detectedAt: new Date()
                                    }
                               ]
                          }
-                         if (e.payload.includes(": OK") || e.payload.includes(" FOUND")) {
+                         if (e.payload.endsWith(": OK") || e.payload.endsWith(" FOUND")) {
                               const idx = e.payload.lastIndexOf(": ");
                               next.currLocation = idx !== -1 ? e.payload.slice(0, idx) : prev.currLocation;
                               next.scannedFiles = prev.scannedFiles+1
@@ -110,12 +108,12 @@ export default function ScanContent(){
                          return {
                               ...prev,
                               status: "finished",
-                              duration: startTimeRef.current ? Math.floor((Date.now() - startTimeRef.current)/1000) : 0,
+                              duration: prev.startedAt ? Math.floor((Date.now() - prev.startedAt)/1000) : 0,
                               exitCode: e.payload,
                               errMsg: undefined
                          }
                     })
-                    startTimeRef.current = null;
+
                     localStorage.setItem("last-scanned",Date.now().toString())
                }),
                listen<number>("clamscan:total", e => updateScanState({ totalFiles: e.payload })),
@@ -137,17 +135,17 @@ export default function ScanContent(){
                               ...prev,
                               status: "error",
                               errMsg: e.payload,
-                              duration: startTimeRef.current ? Math.floor((Date.now() - startTimeRef.current)/1000) : 0,
+                              duration: prev.startedAt ? Math.floor((Date.now() - prev.startedAt)/1000) : 0,
                               exitCode: -1
                          }
                     })
-                    startTimeRef.current = null;
+
                })
           ];
           return () => {
                Promise.all(unsubs).then(fns=>fns.forEach(fn=>fn()));
           }
-     },[settings.maxLogLines]);
+     },[setScanState, updateScanState]);
      const {t} = useTranslation("scan")
      useEffect(()=>{
           if(!isDone) return;
@@ -159,28 +157,12 @@ export default function ScanContent(){
           }
      },[isDone, settings.notifOnScanFinish, scanState.errMsg, scanState.threats, t])
      useEffect(() => {
-          const checkRunning = async () => {
-               try {
-                    const isRunning = await invoke<boolean>("get_scan_status")
-                    if (isRunning) {
-                         updateScanState({
-                              status: "reconnecting",
-                              isReconnected: true,
-                         });
-                    }
-               } catch {
-                    toast.warning(messageTxt("scan-status-error"))
-               }
-          };
-          checkRunning();
-     }, []);
-     useEffect(() => {
-          if(scanState.scanType===null || scanState.scanType===undefined) return;
+          if (scanState.status === "idle") hasStartedRef.current = false;
           if (scanState.status !== "starting") return;
-          
+
           if (hasStartedRef.current) return;
           hasStartedRef.current = true;
-          
+
           if (settings.notifOnScanStart) {
                sendNotification({
                     title: t("notification.scan-start.title"),
@@ -195,21 +177,19 @@ export default function ScanContent(){
                return { ...prev, status: "running" };
           });
 
-          startTimeRef.current = Date.now();
+
 
           handleStartScan();
      }, [scanState.scanType, scanState.status]);
-     const reset = (overrides?: Partial<IScanPageState>) => {
-          startTimeRef.current = null;
-          hasStartedRef.current = false;
-          updateScanState({
-               ...initialScanState,
-               scanType: ScanType.None,
-               exitCode: 0,
-               status: "idle",
-               ...overrides,
-          });
-     }
+     return null;
+}
+
+export default function ScanContent(){
+     const {scanState, setScanState, initialScanState} = useScan();
+     const {isStartup} = useStartupScan();
+     const {t} = useTranslation("scan");
+     const isDone = scanState.status === "finished" || scanState.status === "error";
+     const reset = () => setScanState(initialScanState);
      const {logs, scanType} = scanState;
      const {t: logTxt} = useTranslation()
      return (

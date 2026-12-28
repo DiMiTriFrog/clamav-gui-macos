@@ -48,6 +48,11 @@ use crate::{
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os="macos")]
+    if std::env::args().nth(1).as_deref()==Some("--mac-scan-job") {
+        let code=std::env::args().nth(2).and_then(|id|system::scheduler::run(id).ok()).unwrap_or(2);
+        std::process::exit(code);
+    }
     let scan_flag = parse_startup_flags();
     if scan_flag.is_scheduled {
         if let Err(e) = run_headless_scan(scan_flag) {
