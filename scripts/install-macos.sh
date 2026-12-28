@@ -38,12 +38,15 @@ src="$CARGO_TARGET_DIR/release/bundle/macos/$name"
 [[ -x "$src/Contents/MacOS/clamav-gui" ]] || fail "Missing app executable."
 if [[ $mode == --install ]]; then
   stage=$(mktemp -d /Applications/.clamav-build.XXXXXXXX)
-  /usr/bin/ditto --noextattr "$src" "$stage/$name"
-  src="$stage/$name"
+else
+  # Synced source directories can recreate Finder metadata during signing.
+  stage=$(mktemp -d "${TMPDIR:-/tmp}/clamav-build.XXXXXXXX")
 fi
+/usr/bin/ditto --noextattr "$src" "$stage/$name"
+src="$stage/$name"
 plist="$src/Contents/Info.plist"
 plutil -replace CFBundleVersion -string 1.0.7.2 "$plist"
-plutil -insert LSEnvironment -json '{"PATH":"/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/opt/clamav/bin","CVD_CERTS_DIR":"/opt/homebrew/etc/clamav/certs"}' "$plist"
+plutil -replace LSEnvironment -json '{"PATH":"/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/opt/clamav/bin","CVD_CERTS_DIR":"/opt/homebrew/etc/clamav/certs"}' "$plist"
 plutil -lint "$plist"
 /usr/bin/xattr -rd com.apple.FinderInfo "$src"
 codesign --force --sign - --timestamp=none "$src"

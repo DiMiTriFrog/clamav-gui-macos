@@ -48,7 +48,7 @@ Use a native Apple Silicon terminal with [Homebrew](https://brew.sh/) under `/op
 
 **Signing.** This is a local ad hoc build. It has no Developer ID signature or Apple notarization. Local signature verification checks bundle integrity, not publisher identity. Keep Gatekeeper enabled. This fork distributes source code only.
 
-To build without installing, run `bash scripts/install-macos.sh --build-only`. The app is written to `src-tauri/target/release/bundle/macos/ClamAV GUI.app`. This mode skips database setup and updates.
+To build without installing, run `bash scripts/install-macos.sh --build-only`. The script prints the signed app’s temporary path. Copy it to a permanent location before scheduling any jobs. This mode skips database setup and updates.
 
 ## Schedule a scan
 
